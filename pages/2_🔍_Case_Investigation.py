@@ -281,13 +281,7 @@ SHAP: {reason['shap_value']:+.3f} | Impact: {reason['impact']}
 
         # Investigator summary
         st.markdown("#### 📝 Investigator Summary")
-        st.markdown(f"""
-<div style="background: rgba(88, 166, 255, 0.05); border: 1px solid #21262D; border-radius: 12px; padding: 1.2rem; margin: 0.5rem 0;">
-<p style="color: #C9D1D9; line-height: 1.7; margin: 0; white-space: pre-line;">
-{explanation['summary']}
-</p>
-</div>
-""", unsafe_allow_html=True)
+        st.info(explanation['summary'])
 
         # SHAP waterfall chart
         st.markdown("#### 📊 SHAP Feature Contributions")

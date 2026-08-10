@@ -208,64 +208,78 @@ def run_training_pipeline():
     checkpoint_path = os.path.join(PROCESSED_DIR, "train_features_checkpoint.pkl")
     encoders_checkpoint_path = os.path.join(PROCESSED_DIR, "encoders_checkpoint.pkl")
 
-    if os.path.exists(checkpoint_path) and os.path.exists(encoders_checkpoint_path):
-        print(f"\n[INFO] Found existing checkpoint at {checkpoint_path}")
-        print("Skipping Steps 1-3 and loading pre-engineered features...")
-        step_start = time.time()
-        train_full = pd.read_pickle(checkpoint_path)
-        encoders = joblib.load(encoders_checkpoint_path)
-        print(f"  ✓ Loaded checkpoint in {time.time() - step_start:.1f} seconds")
-    else:
-        # Step 1: Load data
-        print("\n[Step 1/7] Loading data ...")
-        step_start = time.time()
-        train_full = load_train_data()
-        print(f"  ✓ Data loaded in {time.time() - step_start:.1f} seconds")
+    # Step 1: Load data
+    print("\n[Step 1/8] Loading data ...")
+    step_start = time.time()
+    train_full = load_train_data()
+    print(f"  ✓ Data loaded in {time.time() - step_start:.1f} seconds")
 
-        # Step 2: Engineer features
-        print("\n[Step 2/7] Engineering features (this may take a few minutes)...")
-        step_start = time.time()
-        train_full = engineer_features(train_full, is_train=True)
-        print(f"  ✓ Features engineered in {time.time() - step_start:.1f} seconds")
-
-        # Step 3: Prepare categorical features
-        print("\n[Step 3/7] Encoding categorical features ...")
-        step_start = time.time()
-        train_full, encoders = prepare_categorical_features(train_full)
-        print(f"  ✓ Encoding completed in {time.time() - step_start:.1f} seconds")
-        
-        # Save checkpoint
-        print("\n[Checkpoint] Saving engineered features to disk to save time on future runs...")
-        step_start = time.time()
-        train_full.to_pickle(checkpoint_path)
-        joblib.dump(encoders, encoders_checkpoint_path)
-        print(f"  ✓ Checkpoint saved in {time.time() - step_start:.1f} seconds")
-
-    # Step 4: Time-based split
-    print("\n[Step 4/7] Time-based train/validation split ...")
+    # Step 2: Time-based split FIRST (prevents data leakage)
+    print("\n[Step 2/8] Time-based train/validation split (BEFORE feature engineering) ...")
     step_start = time.time()
     train_df, val_df = time_based_split(train_full)
     del train_full
     gc.collect()
     print(f"  ✓ Data split in {time.time() - step_start:.1f} seconds")
 
-    # Step 5: Get feature columns
-    print("\n[Step 5/7] Selecting features and handling missing values ...")
+    # Step 3: Engineer features on TRAIN only
+    print("\n[Step 3/8] Engineering features on TRAINING data ...")
+    step_start = time.time()
+    train_df = engineer_features(train_df, is_train=True)
+    print(f"  ✓ Train features engineered in {time.time() - step_start:.1f} seconds")
+
+    # Step 4: Engineer features on VALIDATION (is_train=False)
+    print("\n[Step 4/8] Engineering features on VALIDATION data ...")
+    step_start = time.time()
+    val_df = engineer_features(val_df, is_train=False)
+    print(f"  ✓ Val features engineered in {time.time() - step_start:.1f} seconds")
+
+    # Step 5: Prepare categorical features
+    print("\n[Step 5/8] Encoding categorical features ...")
+    step_start = time.time()
+    train_df, encoders = prepare_categorical_features(train_df)
+    # Apply same encoders to validation data
+    for col, le in encoders.items():
+        if col in val_df.columns:
+            val_df[col] = val_df[col].astype(str)
+            # Handle unseen categories by mapping to the most frequent training label
+            val_df[col] = val_df[col].map(
+                lambda x, _le=le: _le.transform([x])[0] if x in _le.classes_ else 0
+            )
+    print(f"  ✓ Encoding completed in {time.time() - step_start:.1f} seconds")
+
+    # Step 6: Get feature columns and handle missing values
+    print("\n[Step 6/8] Selecting features and handling missing values ...")
     step_start = time.time()
     feature_cols = get_model_features(train_df)
+    # Ensure val has the same columns
+    missing_in_val = [c for c in feature_cols if c not in val_df.columns]
+    for c in missing_in_val:
+        val_df[c] = 0
+    extra_in_val = [c for c in val_df.columns if c not in train_df.columns and c not in [TARGET, 'TransactionID', 'TransactionDT']]
+    # Drop extra columns from val
+    val_df = val_df.drop(columns=[c for c in extra_in_val if c in val_df.columns], errors='ignore')
     print(f"  Using {len(feature_cols)} features")
 
-    # Handle any remaining NaN/inf
+    # Handle NaN/inf — use median for numeric, mode for encoded categoricals
+    cat_encoded_cols = list(encoders.keys()) if encoders else []
     for col in feature_cols:
         train_df[col] = train_df[col].replace([np.inf, -np.inf], np.nan)
         val_df[col] = val_df[col].replace([np.inf, -np.inf], np.nan)
-        median_val = train_df[col].median()
-        train_df[col] = train_df[col].fillna(median_val)
-        val_df[col] = val_df[col].fillna(median_val)
+        if col in cat_encoded_cols:
+            # For label-encoded categoricals, use mode (most frequent integer)
+            mode_val = train_df[col].mode().iloc[0] if not train_df[col].mode().empty else 0
+            train_df[col] = train_df[col].fillna(mode_val)
+            val_df[col] = val_df[col].fillna(mode_val)
+        else:
+            # For numeric features, use median
+            median_val = train_df[col].median()
+            train_df[col] = train_df[col].fillna(median_val)
+            val_df[col] = val_df[col].fillna(median_val)
     print(f"  ✓ Missing values handled in {time.time() - step_start:.1f} seconds")
 
-    # Step 6: Train model
-    print("\n[Step 6/7] Training model (Watch XGBoost progress below)...")
+    # Step 7: Train model
+    print("\n[Step 7/8] Training model (Watch XGBoost progress below)...")
     step_start = time.time()
     model, metrics, val_predictions = train_model(train_df, val_df, feature_cols)
     print(f"  ✓ Model trained and evaluated in {time.time() - step_start:.1f} seconds")
@@ -279,8 +293,8 @@ def run_training_pipeline():
         bar = "█" * int(row["importance"] * 200)
         print(f"  {row['feature']:<35} {row['importance']:>10.4f}  {bar}")
 
-    # Step 7: Save
-    print("\n[Step 7/7] Saving model ...")
+    # Step 8: Save
+    print("\n[Step 8/8] Saving model ...")
     step_start = time.time()
     save_model(model, feature_cols, encoders)
 

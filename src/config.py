@@ -57,17 +57,17 @@ PRIORITY_WEIGHTS = {
 # PRIORITY THRESHOLDS & LABELS
 # ============================================================================
 PRIORITY_THRESHOLDS = {
-    "critical": 90,   # 90+ = Critical
-    "high": 75,        # 75-90 = High
-    "medium": 55,      # 55-75 = Medium
-    # < 55 = Low
+    "critical": 80,   # 80+ = Critical (lowered from 90 — was mathematically unreachable)
+    "high": 65,        # 65-80 = High
+    "medium": 45,      # 45-65 = Medium
+    # < 45 = Low
 }
 
 PRIORITY_LABELS = {
-    "critical": "★★★★★ Critical",
-    "high": "★★★★ High",
-    "medium": "★★★ Medium",
-    "low": "★★ Low",
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
 }
 
 PRIORITY_COLORS = {
@@ -81,10 +81,10 @@ PRIORITY_COLORS = {
 # RECOMMENDED ACTIONS BY PRIORITY
 # ============================================================================
 RECOMMENDED_ACTIONS = {
-    "critical": "🚫 Block Card",
-    "high": "🔍 Immediate Investigation",
-    "medium": "🔐 OTP Verification",
-    "low": "✅ Approve",
+    "critical": "Block Card",
+    "high": "Immediate Investigation",
+    "medium": "OTP Verification",
+    "low": "Approve",
 }
 
 # ============================================================================
@@ -106,9 +106,9 @@ INITIAL_TRUST_SCORE = 100
 # CUSTOMER IMPORTANCE TIERS (Tier 2: Business Rule)
 # ============================================================================
 CUSTOMER_TIERS = {
-    "platinum": {"min_spend": 50000, "min_tx": 200, "label": "Platinum Member"},
-    "gold": {"min_spend": 20000, "min_tx": 100, "label": "Gold Member"},
-    "silver": {"min_spend": 5000, "min_tx": 30, "label": "Silver Member"},
+    "platinum": {"min_spend": 500, "min_tx": 4, "label": "Platinum Member"},
+    "gold": {"min_spend": 250, "min_tx": 3, "label": "Gold Member"},
+    "silver": {"min_spend": 100, "min_tx": 2, "label": "Silver Member"},
     "bronze": {"min_spend": 0, "min_tx": 0, "label": "Bronze Member"},
 }
 
@@ -163,17 +163,17 @@ VELOCITY_THRESHOLDS = {
 NIGHT_HOURS = (23, 5)  # 23:00 - 05:00 is "night"
 
 # ============================================================================
-# FRAUD SEVERITY MAPPING (Tier 2: Business Rule)
+# FRAUD SEVERITY LEVELS (Tier 2: Business Rule)
 # ============================================================================
 FRAUD_SEVERITY = {
-    "critical": {"min_loss": 100000, "label": "Critical"},
-    "high": {"min_loss": 25000, "label": "High"},
-    "medium": {"min_loss": 5000, "label": "Medium"},
+    "critical": {"min_loss": 5000, "label": "Critical"},
+    "high": {"min_loss": 1000, "label": "High"},
+    "medium": {"min_loss": 200, "label": "Medium"},
     "low": {"min_loss": 0, "label": "Low"},
 }
 
 # ============================================================================
-# MODEL HYPERPARAMETERS
+# INVESTIGATION COST (Tier 2: Business Rule)
 # ============================================================================
 XGBOOST_PARAMS = {
     "n_estimators": 500,

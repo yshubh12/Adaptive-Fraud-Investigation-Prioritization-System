@@ -23,8 +23,8 @@ warnings.filterwarnings("ignore")
 # Fix Windows console encoding
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 
-# Add project root to path
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# Add project root to path (one level up from scripts/)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.config import (
     TRAIN_TRANSACTION, TRAIN_IDENTITY,
     TEST_TRANSACTION, TEST_IDENTITY, TARGET

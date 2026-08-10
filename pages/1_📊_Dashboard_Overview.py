@@ -236,11 +236,11 @@ with col_f2:
     )
 
 with col_f3:
-    top_n = st.selectbox(
-        "Show Top N Cases",
+    page_size = st.selectbox(
+        "Items per page",
         [25, 50, 100, 250, 500],
         index=1,
-        key="top_n_overview"
+        key="page_size_overview"
     )
 
 # Filter data
@@ -248,7 +248,33 @@ filtered_df = df.copy()
 if "priority_level" in filtered_df.columns and priority_filter:
     filtered_df = filtered_df[filtered_df["priority_level"].isin(priority_filter)]
 filtered_df = filtered_df[filtered_df["fraud_probability"] >= min_fraud_prob]
-filtered_df = filtered_df.sort_values("priority_score", ascending=False).head(top_n)
+filtered_df = filtered_df.sort_values("priority_score", ascending=False)
+
+total_filtered = len(filtered_df)
+
+if "queue_page" not in st.session_state:
+    st.session_state.queue_page = 0
+
+total_pages = max(1, (total_filtered + page_size - 1) // page_size)
+if st.session_state.queue_page >= total_pages:
+    st.session_state.queue_page = 0
+
+# Pagination controls
+pag_col1, pag_col2, pag_col3, pag_col4 = st.columns([1, 1, 2, 6])
+with pag_col1:
+    if st.button("⬅️ Previous", disabled=(st.session_state.queue_page == 0)):
+        st.session_state.queue_page -= 1
+        st.rerun()
+with pag_col2:
+    if st.button("Next ➡️", disabled=(st.session_state.queue_page >= total_pages - 1)):
+        st.session_state.queue_page += 1
+        st.rerun()
+with pag_col3:
+    st.markdown(f"<div style='padding-top:0.5rem; color:#8B949E;'>Page {st.session_state.queue_page + 1} of {total_pages}</div>", unsafe_allow_html=True)
+
+start_idx = st.session_state.queue_page * page_size
+end_idx = start_idx + page_size
+paged_df = filtered_df.iloc[start_idx:end_idx]
 
 # Display columns
 display_cols = ["TransactionID", "TransactionAmt", "fraud_probability",
@@ -258,10 +284,10 @@ if "estimated_financial_loss" in filtered_df.columns:
 if "customer_tier" in filtered_df.columns:
     display_cols.append("customer_tier")
 
-available_display = [c for c in display_cols if c in filtered_df.columns]
+available_display = [c for c in display_cols if c in paged_df.columns]
 
-if len(filtered_df) > 0:
-    display_df = filtered_df[available_display].reset_index(drop=True)
+if len(paged_df) > 0:
+    display_df = paged_df[available_display].reset_index(drop=True)
     display_df.columns = [c.replace("_", " ").title() for c in available_display]
 
     # Format numbers
@@ -288,7 +314,7 @@ if len(filtered_df) > 0:
         height=400,
     )
 
-    st.caption(f"Showing {len(display_df)} of {len(df):,} total cases")
+    st.caption(f"Showing {start_idx + 1}-{min(end_idx, total_filtered)} of {total_filtered:,} filtered cases (out of {len(df):,} total)")
 else:
     st.info("No cases match the selected filters.")
 

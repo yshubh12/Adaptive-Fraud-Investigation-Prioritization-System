@@ -15,10 +15,10 @@ multi-factor Business Priority Score that considers:
       0.05 × Device Risk Score
 
 Priority Levels:
-  90+   → ★★★★★ Critical  → Block Card
-  75-90 → ★★★★  High      → Immediate Investigation
-  55-75 → ★★★   Medium    → OTP Verification
-  <55   → ★★    Low       → Approve
+  80+   → Critical  → Block Card
+  65-80 → High      → Immediate Investigation
+  45-65 → Medium    → OTP Verification
+  <45   → Low       → Approve
 """
 
 import pandas as pd

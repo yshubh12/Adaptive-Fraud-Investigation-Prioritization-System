@@ -177,12 +177,45 @@ def create_merchant_features(df: pd.DataFrame, is_train: bool = True) -> pd.Data
                             "merchant_avg_amt"]],
             on="merchant_proxy", how="left"
         )
+
+        # Save merchant stats for inference/validation use
+        import os, joblib
+        from src.config import MODELS_DIR
+        stats_path = os.path.join(MODELS_DIR, "merchant_stats.pkl")
+        merchant_stats.to_pickle(stats_path)
+        global_avg_path = os.path.join(MODELS_DIR, "global_fraud_rate.pkl")
+        joblib.dump(global_fraud_rate, global_avg_path)
+        print(f"    Saved merchant stats ({len(merchant_stats)} merchants) to {stats_path}")
     else:
-        # For test data, fill with defaults
-        df["merchant_total_tx"] = 0
-        df["merchant_fraud_rate"] = 0
-        df["merchant_fraud_rate_smooth"] = 0
-        df["merchant_avg_amt"] = df["TransactionAmt"]
+        # For test/validation data, load saved training stats
+        import os
+        from src.config import MODELS_DIR
+        stats_path = os.path.join(MODELS_DIR, "merchant_stats.pkl")
+        if os.path.exists(stats_path):
+            import joblib
+            merchant_stats = joblib.load(stats_path)
+            df = df.merge(
+                merchant_stats[["merchant_proxy", "merchant_total_tx",
+                                "merchant_fraud_rate", "merchant_fraud_rate_smooth",
+                                "merchant_avg_amt"]],
+                on="merchant_proxy", how="left"
+            )
+            # Fill missing merchants with global averages from training
+            global_avg_path = os.path.join(MODELS_DIR, "global_fraud_rate.pkl")
+            if os.path.exists(global_avg_path):
+                global_rate = joblib.load(global_avg_path)
+            else:
+                global_rate = 0.035  # default fallback
+            df["merchant_total_tx"] = df["merchant_total_tx"].fillna(1)
+            df["merchant_fraud_rate"] = df["merchant_fraud_rate"].fillna(global_rate)
+            df["merchant_fraud_rate_smooth"] = df["merchant_fraud_rate_smooth"].fillna(global_rate)
+            df["merchant_avg_amt"] = df["merchant_avg_amt"].fillna(df["TransactionAmt"].median())
+        else:
+            # No saved stats available, use reasonable defaults
+            df["merchant_total_tx"] = 1
+            df["merchant_fraud_rate"] = 0.035
+            df["merchant_fraud_rate_smooth"] = 0.035
+            df["merchant_avg_amt"] = df["TransactionAmt"].median()
 
     # --- Merchant Volume Risk (Data-Derived) ---
     # Smaller merchants are riskier
@@ -337,7 +370,7 @@ def create_velocity_features(df: pd.DataFrame) -> pd.DataFrame:
 # 5. GEOGRAPHIC FEATURES (Tier 1: Data-Derived)
 # ============================================================================
 
-def create_geographic_features(df: pd.DataFrame) -> pd.DataFrame:
+def create_geographic_features(df: pd.DataFrame, is_train: bool = True) -> pd.DataFrame:
     """
     Create geographic features:
     - Address mismatch (billing vs shipping)
@@ -403,13 +436,27 @@ def create_geographic_features(df: pd.DataFrame) -> pd.DataFrame:
         ).astype(np.int8)
 
     # --- Region Risk Score (from addr2 fraud rate) ---
-    if TARGET in df.columns and "addr2" in df.columns:
+    if is_train and TARGET in df.columns and "addr2" in df.columns:
         region_fraud = df.groupby("addr2")[TARGET].mean().reset_index()
         region_fraud.columns = ["addr2", "region_fraud_rate"]
         df = df.merge(region_fraud, on="addr2", how="left")
         df["region_fraud_rate"] = df["region_fraud_rate"].fillna(df[TARGET].mean())
+        # Save for inference
+        import os, joblib
+        from src.config import MODELS_DIR
+        region_fraud.to_pickle(os.path.join(MODELS_DIR, "region_fraud_stats.pkl"))
+    elif "addr2" in df.columns:
+        import os, joblib
+        from src.config import MODELS_DIR
+        region_path = os.path.join(MODELS_DIR, "region_fraud_stats.pkl")
+        if os.path.exists(region_path):
+            region_fraud = pd.read_pickle(region_path)
+            df = df.merge(region_fraud, on="addr2", how="left")
+            df["region_fraud_rate"] = df["region_fraud_rate"].fillna(0.035)
+        else:
+            df["region_fraud_rate"] = 0.035
     else:
-        df["region_fraud_rate"] = 0
+        df["region_fraud_rate"] = 0.035
 
     return df
 
@@ -636,7 +683,7 @@ def engineer_features(df: pd.DataFrame, is_train: bool = True) -> pd.DataFrame:
     df = create_customer_risk_features(df)
     df = create_merchant_features(df, is_train=is_train)
     df = create_velocity_features(df)
-    df = create_geographic_features(df)
+    df = create_geographic_features(df, is_train=is_train)
     df = create_time_features(df)
     df = create_behavioral_features(df)
 

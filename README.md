@@ -1,12 +1,14 @@
 # 🛡️ Adaptive Fraud Investigation Prioritization System
 
 > **AI-powered fraud case prioritization that goes beyond simple fraud scores.**  
-> Multi-factor business priority engine for fraud analysts, built with XGBoost, SHAP, NetworkX, and Streamlit.
+> Multi-factor business priority engine for fraud analysts, built with XGBoost, SHAP, NetworkX, Streamlit & Power BI.
 
 [![Python](https://img.shields.io/badge/Python-3.9+-3776AB?logo=python&logoColor=white)](https://python.org)
 [![XGBoost](https://img.shields.io/badge/XGBoost-2.0+-FF6600?logo=xgboost)](https://xgboost.readthedocs.io)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.30+-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
+[![Power BI](https://img.shields.io/badge/Power%20BI-Dashboard-F2C811?logo=powerbi&logoColor=black)](https://powerbi.microsoft.com)
 [![SHAP](https://img.shields.io/badge/SHAP-Explainability-purple)](https://shap.readthedocs.io)
+[![NetworkX](https://img.shields.io/badge/NetworkX-Graph%20Analysis-orange)](https://networkx.org)
 
 ---
 
@@ -29,24 +31,6 @@ An AI system that decides **which fraud cases should investigators review first*
 | 🕸️ Fraud Network | Connected to known fraudsters |
 | 🔍 Explainability | SHAP-based human-readable reasons |
 
-## 📋 Sample Output
-
-```
-Case #19234
-Fraud Risk: 84%
-Business Impact: High
-Customer Value: Platinum Member
-
-Reason:
-  • Device never seen before
-  • Rapid successive transactions detected
-  • Transaction from a different country than usual
-  • Merchant has high historical fraud rate
-
-Priority: ★★★★★ Critical
-Recommended Action: 🚫 Block Card
-```
-
 ---
 
 ## 🏗️ Architecture
@@ -68,7 +52,7 @@ Raw Transactions → Data Cleaning → Feature Engineering → Fraud Model → P
 
 ---
 
-## 🧠 Priority Engine (Main Innovation)
+## 🧠 Priority Engine (Core Innovation)
 
 ```
 Priority Score =
@@ -82,10 +66,60 @@ Priority Score =
 
 | Score | Priority | Action |
 |:---|:---|:---|
-| 90+ | ★★★★★ Critical | 🚫 Block Card |
-| 75-90 | ★★★★ High | 🔍 Immediate Investigation |
-| 55-75 | ★★★ Medium | 🔐 OTP Verification |
-| <55 | ★★ Low | ✅ Approve |
+| 80+ | 🔴 Critical | Block Card |
+| 65-80 | 🟠 High | Immediate Investigation |
+| 45-65 | 🟡 Medium | OTP Verification |
+| <45 | 🟢 Low | Approve |
+
+---
+
+## 📊 Power BI Executive Dashboard
+
+A 5-page interactive Power BI dashboard built for executive-level fraud monitoring and analyst decision-making.
+
+| Page | Purpose |
+|:---|:---|
+| **Executive Summary** | High-level KPIs, priority distribution, fraud rate trends |
+| **Transaction Analysis** | Scatter plots, risk breakdowns by product code & email domain |
+| **Priority & Investigation** | Investigation queue table sorted by priority score |
+| **Network Intelligence** | Graph-based community fraud detection visualization |
+| **Model Performance** | ROC/AUC curves, confusion matrix, top 15 feature importance |
+
+### Key Features
+- **Dark premium theme** with gold accent navigation
+- **AI-powered tooltips** — hover over any transaction to see *"Why Was This Flagged?"* with a full 6-factor score decomposition
+- **Sentence-based tooltip explanations** on all charts for business-friendly context
+- **Interactive cross-filtering** — click any bar, slice, or data point to filter the entire page
+- **Info overlay** — built-in help panel accessible from every page
+
+> 📥 The `.pbit` Power BI template is included in this repository. Download it and connect to your own data to explore the dashboard.
+
+### Dashboard Screenshots
+
+<p align="center">
+  <img src="img/page1_executive_summary_1786032678015.jpg" width="48%" alt="Executive Summary"/>
+  <img src="img/page2_transaction_analysis_1786032718498.jpg" width="48%" alt="Transaction Analysis"/>
+</p>
+<p align="center">
+  <img src="img/page3_priority_investigation_1786032732152.jpg" width="48%" alt="Priority & Investigation"/>
+  <img src="img/page4_network_intelligence_1786032743785.jpg" width="48%" alt="Network Intelligence"/>
+</p>
+<p align="center">
+  <img src="img/page5_model_performance_1786032755052.jpg" width="48%" alt="Model Performance"/>
+</p>
+
+---
+
+## 🖥️ Streamlit Interactive Dashboard
+
+A 4-page Streamlit web app for real-time fraud investigation with live SHAP explanations and network graph exploration.
+
+| Page | Purpose |
+|:---|:---|
+| 📊 **Dashboard Overview** | KPIs, priority distribution, investigation queue |
+| 🔍 **Case Investigation** | Deep-dive into individual cases with SHAP explainability |
+| 🕸️ **Fraud Network** | Interactive NetworkX graph visualization |
+| 📈 **Model Performance** | ROC/PR curves, confusion matrix, feature importance |
 
 ---
 
@@ -93,14 +127,14 @@ Priority Score =
 
 ### Prerequisites
 - Python 3.9+
-- IEEE-CIS Fraud Detection Dataset (place in `dataset/` folder)
+- IEEE-CIS Fraud Detection Dataset ([Download from Kaggle](https://www.kaggle.com/c/ieee-fraud-detection/data)) — place files in `Dataset/` folder
 
 ### Installation
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/fraud-detection.git
-cd fraud-detection
+git clone https://github.com/yshubh12/Adaptive-Fraud-Investigation-Prioritization-System.git
+cd Adaptive-Fraud-Investigation-Prioritization-System
 
 # Install dependencies
 pip install -r requirements.txt
@@ -108,7 +142,7 @@ pip install -r requirements.txt
 
 ### Run EDA Report
 ```bash
-python eda_report.py
+python scripts/eda_report.py
 ```
 
 ### Train the Model
@@ -116,19 +150,15 @@ python eda_report.py
 python -m src.model_training
 ```
 
-### Launch Dashboard
+### Export Data for Power BI
+```bash
+python scripts/export_powerbi.py
+```
+
+### Launch Streamlit Dashboard
 ```bash
 streamlit run app.py
 ```
-
----
-
-## 📊 Dashboard Pages
-
-1. **📊 Dashboard Overview** — KPIs, priority distribution, investigation queue
-2. **🔍 Case Investigation** — Deep-dive with SHAP explanations
-3. **🕸️ Fraud Network** — NetworkX graph visualization
-4. **📈 Model Performance** — ROC/PR curves, feature importance
 
 ---
 
@@ -136,24 +166,32 @@ streamlit run app.py
 
 ```
 Fraud Detection/
-├── dataset/                      # IEEE-CIS CSV files
-├── data/processed/               # Engineered features
-├── models/                       # Saved XGBoost model
-├── src/
+├── app.py                        # Streamlit main entry point
+├── pages/                        # Streamlit multi-page app
+│   ├── 1_📊_Dashboard_Overview.py
+│   ├── 2_🔍_Case_Investigation.py
+│   ├── 3_🕸️_Fraud_Network.py
+│   └── 4_📈_Model_Performance.py
+├── src/                          # Core ML pipeline
 │   ├── config.py                 # All constants & business rules
 │   ├── data_loader.py            # Load & merge datasets
 │   ├── feature_engineering.py    # 11 feature categories
 │   ├── model_training.py         # XGBoost training pipeline
 │   ├── priority_engine.py        # Business priority scoring
 │   ├── explainability.py         # SHAP explanations
-│   ├── fraud_network.py          # NetworkX analysis
+│   ├── fraud_network.py          # NetworkX graph analysis
 │   └── database.py               # SQLite operations
-├── pages/                        # Streamlit dashboard pages
-├── app.py                        # Main Streamlit entry point
-├── eda_report.py                 # EDA report script
+├── scripts/                      # Utility scripts
+│   ├── eda_report.py             # Exploratory data analysis
+│   └── export_powerbi.py         # Export CSVs for Power BI
+├── img/                          # Dashboard screenshots
+├── Fraud_Investigation_Dashboard.pbit  # Power BI template
 ├── requirements.txt
+├── .gitignore
 └── README.md
 ```
+
+> **Note:** Large files like `Dataset/` (1.3GB), `models/` (trained XGBoost), and `data/processed/` (engineered features) are gitignored. Run the training pipeline to regenerate them locally.
 
 ---
 
@@ -162,11 +200,12 @@ Fraud Detection/
 | Component | Technology |
 |:---|:---|
 | **Language** | Python 3.9+ |
-| **ML Model** | XGBoost |
+| **ML Model** | XGBoost (AUC-ROC: 87.51%) |
 | **Explainability** | SHAP (TreeExplainer) |
-| **Network Analysis** | NetworkX + Louvain |
-| **Dashboard** | Streamlit |
-| **Visualization** | Plotly |
+| **Network Analysis** | NetworkX + Louvain Community Detection |
+| **Web Dashboard** | Streamlit |
+| **BI Dashboard** | Power BI (5-page dark theme) |
+| **Visualization** | Plotly, Power BI DAX |
 | **Database** | SQLite |
 | **Data Processing** | Pandas, NumPy, Scikit-learn |
 
@@ -182,6 +221,17 @@ Fraud Detection/
 | train_identity.csv | 144,233 | 41 |
 | test_transaction.csv | ~506,691 | 393 |
 | test_identity.csv | ~141,907 | 41 |
+
+---
+
+## 🔬 Model Performance
+
+| Metric | Value |
+|:---|:---|
+| AUC-ROC | 87.51% |
+| Precision (at 0.5) | 53.94% |
+| Recall (at 0.5) | 40.06% |
+| F1 Score (at 0.5) | 45.98% |
 
 ---
 

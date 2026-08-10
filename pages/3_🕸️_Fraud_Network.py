@@ -261,6 +261,7 @@ if viz_graph.number_of_nodes() > 0:
         )],
     )
 
+    st.caption(f"Visualizing the {viz_graph.number_of_nodes()} most highly connected nodes (optimized for performance).")
     st.plotly_chart(fig_network, use_container_width=True)
 else:
     st.info("Not enough data to build a visualization. Try adjusting the fraud probability threshold.")
@@ -283,6 +284,13 @@ if not network_df.empty:
 
     display = top_entities[available].copy()
     display.columns = [c.replace("_", " ").title() for c in available]
+
+    if "Fraud Neighbor Ratio" in display.columns:
+        display["Fraud Neighbor Ratio"] = display["Fraud Neighbor Ratio"].apply(lambda x: f"{x:.1%}")
+    if "Community Fraud Rate" in display.columns:
+        display["Community Fraud Rate"] = display["Community Fraud Rate"].apply(lambda x: f"{x:.1%}")
+    if "Degree Centrality" in display.columns:
+        display["Degree Centrality"] = display["Degree Centrality"].apply(lambda x: f"{x:.4f}")
 
     st.dataframe(display, use_container_width=True, height=400)
 

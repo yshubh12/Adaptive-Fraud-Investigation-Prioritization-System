@@ -329,6 +329,11 @@ st.markdown("""
 if data_exists:
     df = pd.read_pickle(os.path.join(PROCESSED_DIR, "val_with_predictions.pkl"))
 
+    # Ensure priority scores are computed for accurate metrics (same as Dashboard Overview)
+    from src.priority_engine import compute_priority_scores
+    if "priority_score" not in df.columns:
+        df = compute_priority_scores(df)
+
     col1, col2, col3, col4 = st.columns(4)
 
     with col1:
