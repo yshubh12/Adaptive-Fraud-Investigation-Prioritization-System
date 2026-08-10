@@ -96,17 +96,17 @@ A 5-page interactive Power BI dashboard built for executive-level fraud monitori
 
 ### Dashboard Screenshots
 
-<p align="center">
-  <img src="img/page1_executive_summary_1786032678015.jpg" width="48%" alt="Executive Summary"/>
-  <img src="img/page2_transaction_analysis_1786032718498.jpg" width="48%" alt="Transaction Analysis"/>
-</p>
-<p align="center">
-  <img src="img/page3_priority_investigation_1786032732152.jpg" width="48%" alt="Priority & Investigation"/>
-  <img src="img/page4_network_intelligence_1786032743785.jpg" width="48%" alt="Network Intelligence"/>
-</p>
-<p align="center">
-  <img src="img/page5_model_performance_1786032755052.jpg" width="48%" alt="Model Performance"/>
-</p>
+| Executive Summary | Transaction Analysis |
+|:---:|:---:|
+| ![Executive Summary](img/executive_summary.png) | ![Transaction Analysis](img/transaction_analysis.png) |
+
+| Priority & Investigation | Network Intelligence |
+|:---:|:---:|
+| ![Priority & Investigation](img/priority_investigation.png) | ![Network Intelligence](img/network_intelligence.png) |
+
+| Model Performance |
+|:---:|
+| ![Model Performance](img/model_performance.png) |
 
 ---
 
